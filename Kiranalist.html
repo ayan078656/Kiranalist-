@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Kirana List</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+      margin: 0;
+    }
+    .app {
+      background: #fff;
+      padding: 20px;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #4a4a4a;
+    }
+    .inputs {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    input, select {
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+      flex: 1;
+      min-width: 70px;
+    }
+    button {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .add-btn {
+      background: #28a745;
+      color: white;
+      flex: 1;
+    }
+    .add-btn:hover {
+      background: #218838;
+    }
+    .voice-btn {
+      background: #007bff;
+      color: white;
+    }
+    .voice-btn:hover {
+      background: #0056b3;
+    }
+    .lang-btn {
+      background: #ff9800;
+      color: white;
+      margin-top: 10px;
+      width: 100%;
+    }
+    .lang-btn:hover {
+      background: #e68900;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 20px;
+    }
+    li {
+      background: #f8f9fa;
+      margin-bottom: 8px;
+      padding: 10px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+    }
+    li.completed span {
+      text-decoration: line-through;
+      color: gray;
+    }
+    .delete {
+      background: #dc3545;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+    }
+    .delete:hover {
+      background: #c82333;
+    }
+    .tick {
+      background: #28a745;
+      color: white;
+      padding: 5px 10px;
+      border-radius: 6px;
+      margin-right: 5px;
+    }
+    .tick:hover {
+      background: #218838;
+    }
+    .footer {
+      text-align: center;
+      font-size: 14px;
+      color: #777;
+      margin-top: 25px;
+    }
+    .footer a {
+      color: #9a7dff;
+      text-decoration: none;
+    }
+    .footer a:hover {
+      text-decoration: underline;
+    }
+    @media (max-width: 480px) {
+      .inputs {
+        flex-direction: column;
+      }
+      .add-btn, .voice-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h2 id="title">🛒 Kirana List</h2>
+
+    <div class="inputs">
+      <input type="text" id="itemInput" placeholder="Item Name">
+      <input type="number" id="qtyInput" placeholder="Qty" min="1" value="1">
+      <select id="unitInput">
+        <option value="kg">kg</option>
+        <option value="g">g</option>
+        <option value="L">L</option>
+        <option value="ml">ml</option>
+        <option value="pcs">pcs</option>
+      </select>
+      <button class="voice-btn" id="voiceBtn" onclick="startVoice()">🎤</button>
+    </div>
+
+    <button class="add-btn" id="addBtn" onclick="addItem()">Add</button>
+    <button class="lang-btn" onclick="switchLang()">Switch to Hindi</button>
+
+    <ul id="list"></ul>
+
+    <div class="footer" id="footer">
+      <p>👨‍💻 Developed by Ayan Alam</p>
+      <p>📷 Instagram: 
+        <a href="https://www.instagram.com/_ayan_ansariiii_?igsh=MXFueTQxM3dveHV0NA==" target="_blank">
+          @_ayan_ansariiii_
+        </a>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    let currentLang = "en"; // default English
+
+    // Load saved list
+    window.onload = function() {
+      let saved = localStorage.getItem("kiranaList");
+      if(saved){
+        let items = JSON.parse(saved);
+        items.forEach(obj => renderItem(obj));
+      }
+    }
+
+    function saveList() {
+      let allItems = [];
+      document.querySelectorAll("#list li").forEach(li => {
+        allItems.push({
+          name: li.querySelector("span").innerText.split(" - ")[0],
+          qty: li.querySelector("span").innerText.split(" - ")[1].split(" ")[0],
+          unit: li.querySelector("span").innerText.split(" ")[2],
+          done: li.classList.contains("completed")
+        });
+      });
+      localStorage.setItem("kiranaList", JSON.stringify(allItems));
+    }
+
+    function renderItem(obj){
+      let li = document.createElement("li");
+      if(obj.done) li.classList.add("completed");
+      li.innerHTML = `
+        <span>${obj.name} - ${obj.qty} ${obj.unit}</span>
+        <div>
+          <button class="tick" onclick="markDone(this)">✔</button>
+          <button class="delete" onclick="deleteItem(this)">X</button>
+        </div>
+      `;
+      document.getElementById("list").appendChild(li);
+    }
+
+    function addItem() {
+      let item = document.getElementById("itemInput").value.trim();
+      let qty = document.getElementById("qtyInput").value.trim();
+      let unit = document.getElementById("unitInput").value;
+
+      if (item === "" || qty === "") return;
+
+      let obj = {name:item, qty:qty, unit:unit, done:false};
+      renderItem(obj);
+      saveList();
+
+      document.getElementById("itemInput").value = "";
+      document.getElementById("qtyInput").value = "1";
+      document.getElementById("unitInput").value = "pcs";
+    }
+
+    function markDone(btn) {
+      let li = btn.parentElement.parentElement;
+      li.classList.toggle("completed");
+      saveList();
+    }
+
+    function deleteItem(btn) {
+      btn.parentElement.parentElement.remove();
+      saveList();
+    }
+
+    // 🎤 Voice input fills fields only
+    function startVoice() {
+      if (!('webkitSpeechRecognition' in window)) {
+        alert("Speech Recognition not supported. Use Chrome.");
+        return;
+      }
+      let recognition = new webkitSpeechRecognition();
+      recognition.lang = currentLang === "hi" ? "hi-IN" : "en-US";
+      recognition.start();
+
+      recognition.onresult = function(event) {
+        let spoken = event.results[0][0].transcript.toLowerCase();
+        let qty = spoken.match(/\d+/);
+        qty = qty ? qty[0] : "1";
+
+        let unit = "pcs";
+        if (spoken.includes("kg") || spoken.includes("किलो")) unit = "kg";
+        else if (spoken.includes("gram") || spoken.includes("ग्राम")) unit = "g";
+        else if (spoken.includes("liter") || spoken.includes("लीटर")) unit = "L";
+        else if (spoken.includes("ml") || spoken.includes("मिली")) unit = "ml";
+        else if (spoken.includes("piece") || spoken.includes("पीस") || spoken.includes("टुकड़ा")) unit = "pcs";
+
+        let item = spoken.replace(/\d+/g, "")
+                         .replace(/kg|किलो|gram|ग्राम|liter|लीटर|ml|मिली|piece|पीस|टुकड़ा/gi, "")
+                         .trim();
+
+        document.getElementById("itemInput").value = item;
+        document.getElementById("qtyInput").value = qty;
+        document.getElementById("unitInput").value = unit;
+      };
+    }
+
+    // 🌐 Language switch
+    function switchLang() {
+      if (currentLang === "en") {
+        currentLang = "hi";
+        document.getElementById("title").innerText = "🛒 किराना सूची";
+        document.getElementById("itemInput").placeholder = "सामान का नाम";
+        document.getElementById("qtyInput").placeholder = "मात्रा";
+        document.getElementById("addBtn").innerText = "जोड़ें";
+        document.querySelector(".lang-btn").innerText = "Switch to English";
+        document.getElementById("footer").innerHTML = `
+          <p>👨‍💻 डेवलपर: अयान आलम</p>
+          <p>📷 इंस्टाग्राम: 
+            <a href="https://www.instagram.com/_ayan_ansariiii_?igsh=MXFueTQxM3dveHV0NA==" target="_blank">
+              @_ayan_ansariiii_
+            </a>
+          </p>
+        `;
+      } else {
+        currentLang = "en";
+        document.getElementById("title").innerText = "🛒 Kirana List";
+        document.getElementById("itemInput").placeholder = "Item Name";
+        document.getElementById("qtyInput").placeholder = "Qty";
+        document.getElementById("addBtn").innerText = "Add";
+        document.querySelector(".lang-btn").innerText = "Switch to Hindi";
+        document.getElementById("footer").innerHTML = `
+          <p>👨‍💻 Developed by Ayan Alam</p>
+          <p>📷 Instagram: 
+            <a href="https://www.instagram.com/_ayan_ansariiii_?igsh=MXFueTQxM3dveHV0NA==" target="_blank">
+              @_ayan_ansariiii_
+            </a>
+          </p>
+        `;
+      }
+    }
+  </script>
+</body>
+</html>
